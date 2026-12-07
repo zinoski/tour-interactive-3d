@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Résidence — Choisissez votre appartement</title>
+<style>
+  :root{
+    --bg:#0b1220; --panel:#111a2e; --line:#22304d; --txt:#e8eef9; --mut:#8a9bbd;
+    --accent:#3b82f6; --dispo:#22c55e; --resa:#f59e0b; --vendu:#ef4444;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .app{display:grid;grid-template-columns:1fr 360px;height:100vh}
+  .stage{position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(circle at 50% 30%,#16213a,#0b1220 70%)}
+  .scene{position:relative;height:96vh;aspect-ratio:395/704}
+  .scene img{position:absolute;inset:0;width:100%;height:100%;border-radius:10px;filter:saturate(.9)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  .lot{fill:transparent;stroke:transparent;stroke-width:.6;cursor:pointer;transition:fill .15s,stroke .15s}
+  .floor-hover .lot{fill:rgba(255,255,255,.10);stroke:rgba(255,255,255,.55)}
+  .lot.dispo:hover,.lot.dispo.sel{fill:rgba(34,197,94,.55);stroke:#fff}
+  .lot.resa:hover,.lot.resa.sel{fill:rgba(245,158,11,.55);stroke:#fff}
+  .lot.vendu:hover,.lot.vendu.sel{fill:rgba(239,68,68,.5);stroke:#fff}
+  .show-status .lot{stroke:rgba(255,255,255,.6)}
+  .show-status .lot.dispo{fill:rgba(34,197,94,.35)}
+  .show-status .lot.resa{fill:rgba(245,158,11,.35)}
+  .show-status .lot.vendu{fill:rgba(239,68,68,.30)}
+  .tip{position:absolute;pointer-events:none;background:rgba(11,18,32,.92);border:1px solid var(--line);padding:6px 10px;border-radius:8px;font-size:13px;white-space:nowrap;transform:translate(-50%,-130%);display:none}
+  .topbar{position:absolute;top:16px;left:16px;display:flex;gap:8px;z-index:3}
+  .chip{background:rgba(17,26,46,.85);border:1px solid var(--line);color:var(--txt);padding:8px 12px;border-radius:999px;font-size:13px;cursor:pointer}
+  .chip.on{background:var(--accent);border-color:var(--accent)}
+  .legend{position:absolute;bottom:16px;left:16px;display:flex;gap:14px;font-size:12px;color:var(--mut);background:rgba(17,26,46,.85);padding:8px 12px;border-radius:999px;border:1px solid var(--line)}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+  aside{background:var(--panel);border-left:1px solid var(--line);padding:28px;display:flex;flex-direction:column;gap:20px;overflow:auto}
+  .brand{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--mut)}
+  h1{font-size:22px;font-weight:650}
+  .hint{color:var(--mut);font-size:14px;line-height:1.5}
+  .card{border:1px solid var(--line);border-radius:14px;padding:18px;display:none;flex-direction:column;gap:14px}
+  .card.on{display:flex}
+  .card h2{font-size:26px}
+  .badge{align-self:flex-start;font-size:12px;padding:4px 10px;border-radius:999px;font-weight:600}
+  .badge.dispo{background:rgba(34,197,94,.15);color:var(--dispo)}
+  .badge.resa{background:rgba(245,158,11,.15);color:var(--resa)}
+  .badge.vendu{background:rgba(239,68,68,.15);color:var(--vendu)}
+  dl{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  dt{font-size:12px;color:var(--mut)} dd{font-size:16px;font-weight:600}
+  .btn{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:14px;font-size:15px;font-weight:600;cursor:pointer}
+  .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--txt)}
+  .demo{font-size:11px;color:var(--mut);border-top:1px solid var(--line);padding-top:14px;margin-top:auto}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;z-index:10;padding:24px}
+  .modal.on{display:flex;flex-direction:column;gap:12px}
+  .modal header{display:flex;justify-content:space-between;align-items:center}
+  .modal iframe{flex:1;border:0;border-radius:12px;width:100%;background:#000}
+  /* calibration */
+  .handle{fill:#fff;stroke:var(--accent);stroke-width:1;cursor:move}
+  .quad{fill:rgba(59,130,246,.12);stroke:var(--accent);stroke-width:.6;stroke-dasharray:2 2;pointer-events:none}
+  .calib{display:none;flex-direction:column;gap:10px;font-size:13px}
+  .calib.on{display:flex}
+  .calib input{width:70px;background:#0b1220;color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:4px 6px}
+  @media (max-width:900px){.app{grid-template-columns:1fr;grid-template-rows:65vh auto;height:auto}.scene{height:62vh}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stage">
+    <div class="topbar">
+      <button class="chip" id="btnStatus">Afficher les disponibilités</button>
+      <button class="chip" id="btnCalib">Calibrer</button>
+    </div>
+    <div class="scene" id="scene">
+      <img src="tour.png" alt="Vue aérienne de la résidence">
+      <svg id="svg" viewBox="0 0 395 704"></svg>
+      <div class="tip" id="tip"></div>
+    </div>
+    <div class="legend"><span><i style="background:var(--dispo)"></i>Disponible</span><span><i style="background:var(--resa)"></i>Réservé</span><span><i style="background:var(--vendu)"></i>Vendu</span></div>
+  </div>
+
+  <aside>
+    <div class="brand">Visite interactive · 3D DOUR</div>
+    <h1>Choisissez votre appartement</h1>
+    <p class="hint" id="hint">Survolez la tour pour voir chaque étage, puis cliquez sur un appartement pour afficher sa fiche et visiter l'appartement témoin en 3D.</p>
+
+    <div class="card" id="card">
+      <span class="badge" id="cStatus"></span>
+      <h2 id="cName"></h2>
+      <dl>
+        <div><dt>Étage</dt><dd id="cFloor"></dd></div>
+        <div><dt>Type</dt><dd id="cType"></dd></div>
+        <div><dt>Surface</dt><dd id="cSurf"></dd></div>
+        <div><dt>Orientation</dt><dd id="cOrient"></dd></div>
+      </dl>
+      <button class="btn" id="btnVisit">Visiter l'appartement témoin en 3D</button>
+      <button class="btn ghost" id="btnContact">Être rappelé sur WhatsApp</button>
+    </div>
+
+    <div class="calib" id="calibPanel">
+      <strong>Mode calibrage</strong>
+      <span class="hint">Déplacez les poignées blanches sur les coins de chaque façade.</span>
+      <label>Nombre d'étages <input type="number" id="inFloors" min="1" max="40"></label>
+      <label>Lots par étage (façade avant) <input type="number" id="inLotsA" min="1" max="6"></label>
+      <label>Lots par étage (façade côté) <input type="number" id="inLotsB" min="1" max="6"></label>
+      <button class="btn ghost" id="btnReset">Réinitialiser</button>
+    </div>
+
+    <p class="demo">Prototype de démonstration : les numéros de lots, types, surfaces et statuts sont fictifs, à remplacer par la grille du promoteur.</p>
+  </aside>
+</div>
+
+<div class="modal" id="modal">
+  <header><strong id="mTitle">Appartement témoin</strong><button class="chip" id="btnClose">✕ Fermer</button></header>
+  <iframe id="frame" allow="xr-spatial-tracking; fullscreen" allowfullscreen></iframe>
+</div>
+
+<script>
+const MATTERPORT = "https://my.matterport.com/show/?m=vx3zvPbrC6m&play=1&qs=1&brand=0";
+const WHATSAPP = ""; // [À COMPLÉTER] numéro du promoteur, ex. 213550000000
+
+const DEFAULT = {
+  floors: 12, lotsA: 2, lotsB: 2,
+  A: [[80,178],[216,190],[218,500],[100,488]],   // façade avant : HG, HD, BD, BG
+  B: [[262,186],[358,122],[342,438],[266,515]]   // façade côté
+};
+let cfg = JSON.parse(localStorage.getItem("tourCfg") || "null") || structuredClone(DEFAULT);
+const save = () => localStorage.setItem("tourCfg", JSON.stringify(cfg));
+
+const svg = document.getElementById("svg"), tip = document.getElementById("tip"), scene = document.getElementById("scene");
+const NS = "http://www.w3.org/2000/svg";
+let calib = false, selected = null;
+
+const lerp = (a,b,t) => [a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t];
+const pt = (q,u,v) => lerp(lerp(q[0],q[1],u), lerp(q[3],q[2],u), v);
+
+// Données fictives, déterministes
+const STAT = ["dispo","dispo","resa","dispo","vendu","dispo","vendu"];
+const LABEL = {dispo:"Disponible", resa:"Réservé", vendu:"Vendu"};
+function lotData(floor, face, idx){
+  const n = floor*10 + (face==="A"?0:5) + idx;
+  const type = (idx % 2 === 0) ? "F3" : "F4";
+  return {
+    id:`${floor}${face}${idx+1}`, floor, face,
+    name:`Lot ${floor}${String.fromCharCode(65 + (face==="A"?idx:cfg.lotsA+idx))}`,
+    type, surface: type==="F3" ? 95 + (n%6) : 120 + (n%8),
+    orient: face==="A" ? "Façade principale" : "Façade latérale",
+    status: STAT[(floor*5 + idx*3 + (face==="B"?2:0)) % STAT.length]
+  };
+}
+
+function draw(){
+  svg.innerHTML = "";
+  const groups = [];
+  for(let f=0; f<cfg.floors; f++){
+    const g = document.createElementNS(NS,"g");
+    const floorNum = cfg.floors - f;
+    for(const face of ["A","B"]){
+      const q = cfg[face], n = face==="A" ? cfg.lotsA : cfg.lotsB;
+      for(let i=0;i<n;i++){
+        const v0=f/cfg.floors, v1=(f+1)/cfg.floors, u0=i/n, u1=(i+1)/n;
+        const p = [pt(q,u0,v0),pt(q,u1,v0),pt(q,u1,v1),pt(q,u0,v1)];
+        const d = lotData(floorNum, face, i);
+        const poly = document.createElementNS(NS,"polygon");
+        poly.setAttribute("points", p.map(x=>x.join(",")).join(" "));
+        poly.setAttribute("class", `lot ${d.status}` + (selected===d.id?" sel":""));
+        poly.dataset.id = d.id;
+        poly.addEventListener("mousemove", e => showTip(e, `${d.name} · ${d.type} · ${LABEL[d.status]}`));
+        poly.addEventListener("mouseleave", () => tip.style.display="none");
+        poly.addEventListener("click", () => select(d));
+        g.appendChild(poly);
+      }
+    }
+    g.addEventListener("mouseenter", () => g.classList.add("floor-hover"));
+    g.addEventListener("mouseleave", () => g.classList.remove("floor-hover"));
+    svg.appendChild(g);
+  }
+  if(calib) drawHandles();
+}
+
+function showTip(e, text){
+  const r = scene.getBoundingClientRect();
+  tip.textContent = text;
+  tip.style.left = (e.clientX - r.left) + "px";
+  tip.style.top = (e.clientY - r.top) + "px";
+  tip.style.display = "block";
+}
+
+function select(d){
+  if(calib) return;
+  selected = d.id;
+  document.querySelectorAll(".lot.sel").forEach(x=>x.classList.remove("sel"));
+  document.querySelector(`.lot[data-id="${d.id}"]`).classList.add("sel");
+  document.getElementById("hint").style.display = "none";
+  const card = document.getElementById("card"); card.classList.add("on");
+  const b = document.getElementById("cStatus"); b.className = "badge " + d.status; b.textContent = LABEL[d.status];
+  document.getElementById("cName").textContent = d.name;
+  document.getElementById("cFloor").textContent = d.floor === 1 ? "1er" : d.floor + "e";
+  document.getElementById("cType").textContent = d.type;
+  document.getElementById("cSurf").textContent = d.surface + " m²";
+  document.getElementById("cOrient").textContent = d.orient;
+  document.getElementById("mTitle").textContent = `Appartement témoin ${d.type} · ${d.name}`;
+  document.getElementById("btnVisit").disabled = d.status === "vendu";
+  document.getElementById("btnVisit").textContent = d.status === "vendu" ? "Lot vendu" : "Visiter l'appartement témoin en 3D";
+}
+
+// Visite Matterport
+const modal = document.getElementById("modal"), frame = document.getElementById("frame");
+document.getElementById("btnVisit").onclick = () => { frame.src = MATTERPORT; modal.classList.add("on"); };
+document.getElementById("btnClose").onclick = () => { modal.classList.remove("on"); frame.src = "about:blank"; };
+document.getElementById("btnContact").onclick = () => {
+  if(!WHATSAPP){ alert("Numéro WhatsApp du promoteur à compléter dans le fichier."); return; }
+  const lot = document.getElementById("cName").textContent;
+  window.open(`https://wa.me/${WHATSAPP}?text=${encodeURIComponent("Bonjour, je suis intéressé par le " + lot)}`);
+};
+
+// Disponibilités
+document.getElementById("btnStatus").onclick = e => {
+  scene.classList.toggle("show-status"); e.target.classList.toggle("on");
+};
+
+// Calibrage
+function drawHandles(){
+  for(const face of ["A","B"]){
+    const poly = document.createElementNS(NS,"polygon");
+    poly.setAttribute("class","quad");
+    poly.setAttribute("points", cfg[face].map(x=>x.join(",")).join(" "));
+    svg.appendChild(poly);
+    cfg[face].forEach((p,i) => {
+      const c = document.createElementNS(NS,"circle");
+      c.setAttribute("cx",p[0]); c.setAttribute("cy",p[1]); c.setAttribute("r",4.5);
+      c.setAttribute("class","handle");
+      c.addEventListener("pointerdown", ev => startDrag(ev, face, i));
+      svg.appendChild(c);
+    });
+  }
+}
+function toSvg(ev){
+  const p = svg.createSVGPoint(); p.x = ev.clientX; p.y = ev.clientY;
+  const r = p.matrixTransform(svg.getScreenCTM().inverse());
+  return [Math.round(r.x), Math.round(r.y)];
+}
+function startDrag(ev, face, i){
+  ev.preventDefault();
+  const move = e => { cfg[face][i] = toSvg(e); draw(); };
+  const up = () => { window.removeEventListener("pointermove",move); window.removeEventListener("pointerup",up); save(); };
+  window.addEventListener("pointermove",move); window.addEventListener("pointerup",up);
+}
+const inF = document.getElementById("inFloors"), inA = document.getElementById("inLotsA"), inB = document.getElementById("inLotsB");
+function syncInputs(){ inF.value = cfg.floors; inA.value = cfg.lotsA; inB.value = cfg.lotsB; }
+[[inF,"floors"],[inA,"lotsA"],[inB,"lotsB"]].forEach(([el,k]) => el.oninput = () => { const v = parseInt(el.value); if(v>0){ cfg[k]=v; save(); draw(); } });
+document.getElementById("btnCalib").onclick = e => {
+  calib = !calib; e.target.classList.toggle("on", calib);
+  document.getElementById("calibPanel").classList.toggle("on", calib);
+  syncInputs(); draw();
+};
+document.getElementById("btnReset").onclick = () => { cfg = structuredClone(DEFAULT); save(); syncInputs(); draw(); };
+
+draw();
+</script>
+</body>
+</html>

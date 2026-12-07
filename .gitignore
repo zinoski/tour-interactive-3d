@@ -1,0 +1,5 @@
+log_*.txt
+blender/done.txt
+blender/erreur.txt
+*.blend1
+__pycache__/
