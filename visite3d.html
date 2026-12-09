@@ -48,7 +48,10 @@
   :focus-visible{outline:3px solid #74a7da;outline-offset:2px}
   .modal{position:fixed;inset:0;background:rgba(10,16,24,.92);display:none;z-index:10;padding:24px}
   .modal.on{display:flex;flex-direction:column;gap:12px}
-  .modal header{display:flex;justify-content:space-between;align-items:center;color:#fff}
+  .modal header{display:flex;justify-content:space-between;align-items:center;gap:12px;color:#fff}
+  .modal-actions{display:flex;align-items:center;gap:10px}
+  .matterport-link{color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.38);border-radius:999px;padding:9px 13px;font-size:13px;white-space:nowrap}
+  .matterport-link:hover{background:rgba(255,255,255,.12)}
   .modal iframe{flex:1;border:0;border-radius:12px;width:100%;background:#000}
   @media(max-width:900px){
     html,body{height:auto;min-height:100%;overflow:auto}
@@ -60,6 +63,9 @@
     .legend{left:10px;bottom:10px;gap:9px;font-size:11px;padding:8px 10px}
     aside{padding:22px 18px 28px;border-left:0;border-top:1px solid var(--line);gap:16px}
     .brand-logo{width:142px}
+    .modal{padding:12px}
+    .modal header{align-items:flex-start;flex-direction:column}
+    .modal-actions{width:100%;justify-content:space-between}
   }
   @media(max-width:380px){
     .chip{padding:7px 8px;font-size:11px}
@@ -101,17 +107,17 @@
         <div><dt>Surface</dt><dd id="cSurf"></dd></div>
         <div><dt>Position</dt><dd id="cPos"></dd></div>
       </dl>
-      <button class="btn" id="btnVisit">Visiter l'appartement témoin en 3D</button>
+      <button class="btn" id="btnVisit">Visiter l’appartement témoin · Matterport</button>
       <button class="btn ghost" id="btnContact">Être rappelé sur WhatsApp</button>
     </div>
 
-    <p class="demo">Prototype : tour aux dimensions estimées. Lots, types, surfaces et statuts fictifs, à remplacer par la grille du promoteur.</p>
+    <p class="demo">Prototype : dimensions de la tour estimées ; lots, types, surfaces et statuts fictifs. La visite Matterport présente l’appartement témoin.</p>
   </aside>
 </div>
 
 <div class="modal" id="modal">
-  <header><strong id="mTitle">Appartement témoin</strong><button class="chip" id="btnClose">✕ Fermer</button></header>
-  <iframe id="frame" allow="xr-spatial-tracking; fullscreen" allowfullscreen></iframe>
+  <header><strong id="mTitle">Appartement témoin · Visite Matterport</strong><div class="modal-actions"><a class="matterport-link" id="matterportLink" href="https://my.matterport.com/show/?m=vx3zvPbrC6m&amp;play=1&amp;qs=1&amp;brand=0" target="_blank" rel="noopener noreferrer">Ouvrir dans Matterport ↗</a><button class="chip" id="btnClose">✕ Fermer</button></div></header>
+  <iframe id="frame" title="Visite Matterport de l’appartement témoin" allow="xr-spatial-tracking; fullscreen" allowfullscreen></iframe>
 </div>
 
 <script type="module">
@@ -304,10 +310,6 @@ function select(o){
   document.getElementById("cType").textContent = d.type;
   document.getElementById("cSurf").textContent = d.surface + " m²";
   document.getElementById("cPos").textContent = POS[d.lotCode] ?? "—";
-  document.getElementById("mTitle").textContent = `Appartement témoin ${d.type} · ${d.name}`;
-  const v = document.getElementById("btnVisit");
-  v.disabled = d.statut === "vendu";
-  v.textContent = d.statut === "vendu" ? "Lot vendu" : "Visiter l'appartement témoin en 3D";
 }
 
 // animation caméra
