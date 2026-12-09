@@ -45,6 +45,30 @@
   .btn:disabled{opacity:.48;cursor:not-allowed}
   .btn.ghost{background:#fff;border:1px solid var(--line);color:var(--accent)}
   .demo{font-size:11px;color:var(--mut);line-height:1.5;border-top:1px solid var(--line);padding-top:14px;margin-top:auto}
+  .shared-detail{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:10px}
+  .shared-detail[hidden]{display:none}
+  .shared-detail strong{display:block;font-size:12px;color:var(--mut);margin-bottom:4px}
+  .shared-detail p,.shared-detail li{font-size:13px;line-height:1.5;white-space:pre-wrap}
+  .shared-detail ul{padding-left:18px}
+  .promoter-open{font-size:12px;min-height:38px}
+  .admin-modal{position:fixed;inset:0;background:rgba(18,22,27,.56);display:none;align-items:center;justify-content:center;padding:20px;z-index:20}
+  .admin-modal.on{display:flex}
+  .admin-panel{width:min(100%,560px);max-height:min(92vh,850px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px;box-shadow:0 18px 60px rgba(18,22,27,.24);display:grid;gap:18px}
+  .admin-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .admin-head h2{font-size:21px}
+  .admin-notice{font-size:13px;line-height:1.5;border-radius:9px;padding:11px 13px;background:#eef3f8;color:#25374a}
+  .admin-notice.error{background:#f8e9e9;color:#76242a}
+  .admin-notice.success{background:#e8f4ec;color:#185a35}
+  .admin-form{display:grid;gap:13px}
+  .admin-form[hidden]{display:none}
+  .admin-form label{display:grid;gap:6px;font-size:12px;font-weight:600;color:var(--mut)}
+  .admin-form input,.admin-form select,.admin-form textarea{width:100%;border:1px solid #cdd2d8;border-radius:8px;background:#fff;color:var(--txt);padding:11px 12px;font:500 14px Montserrat,ui-sans-serif,system-ui,sans-serif}
+  .admin-form textarea{min-height:82px;resize:vertical;line-height:1.45}
+  .admin-form .field-row{display:grid;grid-template-columns:1fr 110px;gap:10px}
+  .admin-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .admin-actions .btn{flex:1}
+  .admin-footnote{color:var(--mut);font-size:11px;line-height:1.45}
+  .admin-user{font-size:12px;color:var(--mut)}
   :focus-visible{outline:3px solid #74a7da;outline-offset:2px}
   .modal{position:fixed;inset:0;background:rgba(10,16,24,.92);display:none;z-index:10;padding:24px}
   .modal.on{display:flex;flex-direction:column;gap:12px}
@@ -66,12 +90,15 @@
     .modal{padding:12px}
     .modal header{align-items:flex-start;flex-direction:column}
     .modal-actions{width:100%;justify-content:space-between}
+    .admin-modal{padding:10px}
+    .admin-panel{max-height:96svh;padding:18px}
   }
   @media(max-width:380px){
     .chip{padding:7px 8px;font-size:11px}
     .legend{gap:6px;font-size:10px}
   }
 </style>
+<script src="supabase-config.js"></script>
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
@@ -107,12 +134,42 @@
         <div><dt>Surface</dt><dd id="cSurf"></dd></div>
         <div><dt>Position</dt><dd id="cPos"></dd></div>
       </dl>
+      <div class="shared-detail" id="sharedDetail" hidden>
+        <div id="priceDetail" hidden><strong>Prix</strong><p id="cPrice"></p></div>
+        <div id="architectureDetail" hidden><strong>Architecture</strong><p id="cArchitecture"></p></div>
+        <div id="specificDetail" hidden><strong>Informations sur ce lot</strong><p id="cSpecific"></p></div>
+        <div id="paymentDetail" hidden><strong>Modes de paiement</strong><ul id="cPayments"></ul></div>
+      </div>
       <button class="btn" id="btnVisit">Visiter l’appartement témoin · Matterport</button>
       <button class="btn ghost" id="btnContact">Être rappelé sur WhatsApp</button>
     </div>
 
     <p class="demo">Prototype : dimensions de la tour estimées ; lots, types, surfaces et statuts fictifs. La visite Matterport présente l’appartement témoin.</p>
   </aside>
+</div>
+
+<div class="admin-modal" id="adminModal" aria-hidden="true">
+  <section class="admin-panel" role="dialog" aria-modal="true" aria-labelledby="adminTitle">
+    <div class="admin-head"><div><h2 id="adminTitle">Espace promoteur</h2><span class="admin-user" id="adminUser"></span></div><button class="chip" id="btnAdminClose" type="button">✕ Fermer</button></div>
+    <p class="admin-notice" id="adminNotice" role="status">Connexion réservée au promoteur.</p>
+    <form class="admin-form" id="adminLogin">
+      <label>Adresse e-mail<input id="adminEmail" type="email" autocomplete="username" required></label>
+      <label>Mot de passe<input id="adminPassword" type="password" autocomplete="current-password" required></label>
+      <button class="btn" type="submit">Se connecter</button>
+      <p class="admin-footnote">Un compte promoteur autorisé dans la base est nécessaire.</p>
+    </form>
+    <form class="admin-form" id="adminEditor" hidden>
+      <p class="admin-footnote" id="adminLot">Sélectionnez un appartement dans la maquette pour modifier sa fiche.</p>
+      <label>Disponibilité<select id="adminStatus"><option value="dispo">Disponible</option><option value="resa">Réservé</option><option value="vendu">Vendu</option></select></label>
+      <div class="field-row"><label>Prix<input id="adminPrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ex. 18500000"></label><label>Devise<input id="adminCurrency" maxlength="3" value="DZD"></label></div>
+      <label>Architecture et agencement<textarea id="adminArchitecture" maxlength="2000" placeholder="Orientation, pièces, finitions, particularités architecturales…"></textarea></label>
+      <label>Informations spécifiques au lot<textarea id="adminSpecific" maxlength="2000" placeholder="Étage, vue, balcon, équipements, conditions particulières…"></textarea></label>
+      <label>Modes de paiement <span class="admin-footnote">Un mode par ligne.</span><textarea id="adminPayments" maxlength="1200" placeholder="Comptant
+Crédit bancaire
+Échéancier promoteur"></textarea></label>
+      <div class="admin-actions"><button class="btn" id="btnAdminSave" type="submit">Enregistrer les modifications</button><button class="btn ghost" id="btnAdminLogout" type="button">Se déconnecter</button></div>
+    </form>
+  </section>
 </div>
 
 <div class="modal" id="modal">
@@ -129,6 +186,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { promoterBackendReady, loadApartmentDetails, promoterSignIn, promoterSignOut, hasPromoterSession, saveApartmentDetails } from './promoter-data.js';
 
 const MATTERPORT = "https://my.matterport.com/show/?m=vx3zvPbrC6m&play=1&qs=1&brand=0";
 const WHATSAPP = ""; // [À COMPLÉTER] numéro du promoteur, format 213XXXXXXXXX
@@ -140,6 +198,27 @@ const demoStatus = (etage, lot) => STAT[(etage*5 + LOTIDX[lot]*3) % STAT.length]
 const LABEL = {dispo:"Disponible", resa:"Réservé", vendu:"Vendu"};
 const POS = {A1:"Façade principale", A2:"Façade principale", B1:"Façade arrière", B2:"Façade arrière"};
 const COL = {dispo:0x22c55e, resa:0xf59e0b, vendu:0xef4444};
+let sharedDetails = new Map();
+const demoNote = document.querySelector(".demo");
+function apartmentCode(d){ return `${d.etage}${d.lotCode}`; }
+function applySharedRow(d,row){ if(!row) return; d.statut=row.status; d.price=row.price; d.currency=row.currency || "DZD"; d.architecture=row.architecture_notes || ""; d.specificInfo=row.specific_info || ""; d.paymentMethods=Array.isArray(row.payment_methods)?row.payment_methods:[]; }
+function updateDemoNote(){
+  if(!promoterBackendReady) demoNote.textContent="Données de démonstration : les modifications partagées nécessitent la configuration de la base promoteur.";
+  else if(sharedDetails.size) demoNote.textContent="Fiches promoteur synchronisées en ligne. Les lots sans fiche gardent leurs données de démonstration.";
+  else demoNote.textContent="Aucune fiche promoteur synchronisée. Les disponibilités affichées sont des exemples.";
+}
+function renderSharedDetails(d){
+  const root=document.getElementById("sharedDetail");
+  const priceBox=document.getElementById("priceDetail"), archBox=document.getElementById("architectureDetail"), infoBox=document.getElementById("specificDetail"), payBox=document.getElementById("paymentDetail");
+  const hasPrice=d.price!==null && d.price!==undefined && d.price!==\"\\";
+  document.getElementById("cPrice").textContent=hasPrice ? new Intl.NumberFormat("fr-DZ",{style:"currency",currency:d.currency||"DZD",maximumFractionDigits:0}).format(Number(d.price)) : "";
+  document.getElementById("cArchitecture").textContent=d.architecture||"";
+  document.getElementById("cSpecific").textContent=d.specificInfo||"";
+  const list=document.getElementById("cPayments"); list.replaceChildren();
+  (d.paymentMethods||[]).forEach(method=>{const li=document.createElement("li");li.textContent=method;list.appendChild(li);});
+  priceBox.hidden=!hasPrice; archBox.hidden=!d.architecture; infoBox.hidden=!d.specificInfo; payBox.hidden=!d.paymentMethods?.length;
+  root.hidden=priceBox.hidden&&archBox.hidden&&infoBox.hidden&&payBox.hidden;
+}
 
 // ---------- scène ----------
 const stage = document.getElementById("stage");
@@ -186,6 +265,14 @@ const byFloor = new Map(); // étage -> objets (lots, fenêtres, dalles, noyau) 
 const upper = [];          // niveaux en retrait + toiture
 let maxFloor = 0, center = new THREE.Vector3(), home = {};
 const loadingEl = document.getElementById("loading");
+if(promoterBackendReady){
+  loadApartmentDetails().then(rows=>{
+    sharedDetails=new Map(rows.map(row=>[row.apartment_code,row]));
+    lots.forEach(o=>applySharedRow(o.userData,sharedDetails.get(apartmentCode(o.userData))));
+    if(selected){ applySharedRow(selected.userData,sharedDetails.get(apartmentCode(selected.userData))); renderSelectedCard(selected.userData); }
+    paint(); updateDemoNote();
+  }).catch(err=>{ demoNote.textContent="Synchronisation indisponible. Les données de démonstration sont affichées."; console.warn("Supabase:",err); });
+}else updateDemoNote();
 
 const info = await fetch("blender/tour_web.json").then(r => r.json());
 // soleil et ciel alignés sur le rendu Blender (Blender x,y,z -> three x,z,-y)
@@ -304,12 +391,16 @@ function select(o){
 
   document.getElementById("hint").style.display = "none";
   document.getElementById("card").classList.add("on");
-  const b = document.getElementById("cStatus"); b.className = "badge " + d.statut; b.textContent = LABEL[d.statut];
-  document.getElementById("cName").textContent = d.name;
-  document.getElementById("cFloor").textContent = d.etage === 1 ? "1er" : d.etage + "e";
-  document.getElementById("cType").textContent = d.type;
-  document.getElementById("cSurf").textContent = d.surface + " m²";
-  document.getElementById("cPos").textContent = POS[d.lotCode] ?? "—";
+  renderSelectedCard(d);
+}
+function renderSelectedCard(d){
+  const b=document.getElementById("cStatus"); b.className="badge "+d.statut; b.textContent=LABEL[d.statut];
+  document.getElementById("cName").textContent=d.name;
+  document.getElementById("cFloor").textContent=d.etage===1?"1er":d.etage+"e";
+  document.getElementById("cType").textContent=d.type;
+  document.getElementById("cSurf").textContent=d.surface+" m²";
+  document.getElementById("cPos").textContent=POS[d.lotCode]??"—";
+  renderSharedDetails(d);
 }
 
 // animation caméra
@@ -320,6 +411,50 @@ function fly(toPos, toTarget, ms = 1100){
 const ease = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2;
 
 // ---------- boutons ----------
+const adminModal=document.getElementById("adminModal"), adminNotice=document.getElementById("adminNotice");
+const adminLogin=document.getElementById("adminLogin"), adminEditor=document.getElementById("adminEditor");
+function setAdminNotice(message,kind=""){ adminNotice.textContent=message; adminNotice.className="admin-notice"+(kind?" "+kind:""); }
+function fillAdminEditor(){
+  const d=selected?.userData, lot=document.getElementById("adminLot");
+  if(!d){ lot.textContent="Sélectionnez un appartement dans la maquette, puis rouvrez l’espace promoteur."; adminEditor.elements.btnAdminSave.disabled=true; return; }
+  adminEditor.elements.btnAdminSave.disabled=false; lot.textContent=`${d.name} · ${d.type} · ${d.surface} m²`;
+  document.getElementById("adminStatus").value=d.statut||"dispo";
+  document.getElementById("adminPrice").value=d.price??"";
+  document.getElementById("adminCurrency").value=d.currency||"DZD";
+  document.getElementById("adminArchitecture").value=d.architecture||"";
+  document.getElementById("adminSpecific").value=d.specificInfo||"";
+  document.getElementById("adminPayments").value=(d.paymentMethods||[]).join("\\n");
+}
+function openAdmin(){
+  adminModal.classList.add("on"); adminModal.setAttribute("aria-hidden","false");
+  const configured=promoterBackendReady, signed=hasPromoterSession();
+  adminLogin.hidden=!configured||signed; adminEditor.hidden=!configured||!signed;
+  document.getElementById("adminUser").textContent=signed?"Session promoteur active":"";
+  if(!configured) setAdminNotice("La base partagée n’est pas encore configurée. Consultez supabase/SETUP.md pour l’activer.");
+  else if(signed){ setAdminNotice("Les changements enregistrés seront visibles sur tous les appareils.","success"); fillAdminEditor(); }
+  else setAdminNotice("Connexion sécurisée réservée aux comptes autorisés.");
+}
+function closeAdmin(){ adminModal.classList.remove("on"); adminModal.setAttribute("aria-hidden","true"); }
+document.getElementById("btnPromoter").onclick=openAdmin;
+document.getElementById("btnAdminClose").onclick=closeAdmin;
+adminModal.addEventListener("click",e=>{if(e.target===adminModal)closeAdmin();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeAdmin();});
+adminLogin.addEventListener("submit",async e=>{
+  e.preventDefault(); const button=adminLogin.querySelector("button[type=submit]"); button.disabled=true; setAdminNotice("Vérification du compte…");
+  try{ await promoterSignIn(document.getElementById("adminEmail").value.trim(),document.getElementById("adminPassword").value); document.getElementById("adminPassword").value=""; openAdmin(); }
+  catch(err){ setAdminNotice(err.message,"error"); }
+  finally{button.disabled=false;}
+});
+adminEditor.addEventListener("submit",async e=>{
+  e.preventDefault(); if(!selected){setAdminNotice("Choisissez un appartement dans la maquette.","error");return;}
+  const d=selected.userData, priceValue=document.getElementById("adminPrice").value;
+  const row={apartment_code:apartmentCode(d),status:document.getElementById("adminStatus").value,price:priceValue===""?null:Number(priceValue),currency:(document.getElementById("adminCurrency").value||"DZD").trim().toUpperCase(),architecture_notes:document.getElementById("adminArchitecture").value.trim(),specific_info:document.getElementById("adminSpecific").value.trim(),payment_methods:document.getElementById("adminPayments").value.split("\\n").map(x=>x.trim()).filter(Boolean)};
+  const save=adminEditor.querySelector('button[type="submit"]'); save.disabled=true; setAdminNotice("Enregistrement…");
+  try{ const result=await saveApartmentDetails(row); const saved=result[0]||row; sharedDetails.set(saved.apartment_code,saved); applySharedRow(d,saved); paint(); renderSelectedCard(d); updateDemoNote(); setAdminNotice("Fiche enregistrée et partagée sur tous les appareils.","success"); }
+  catch(err){ setAdminNotice(err.message,"error"); }
+  finally{save.disabled=false;}
+});
+document.getElementById("btnAdminLogout").onclick=async()=>{await promoterSignOut(); openAdmin(); setAdminNotice("Session fermée.");};
 document.getElementById("btnStatus").onclick = e => { showStatus = !showStatus; e.target.classList.toggle("on", showStatus); paint(); };
 document.getElementById("btnRotate").onclick = e => { controls.autoRotate = !controls.autoRotate; e.target.classList.toggle("on", controls.autoRotate); };
 document.getElementById("btnReset").onclick = () => { selected = null; setCut(null); fly(home.pos, home.target); };
