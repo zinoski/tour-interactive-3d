@@ -212,7 +212,7 @@ function renderSharedDetails(d){
   const root=document.getElementById("sharedDetail");
   const priceBox=document.getElementById("priceDetail"), archBox=document.getElementById("architectureDetail"), infoBox=document.getElementById("specificDetail"), payBox=document.getElementById("paymentDetail");
   const hasPrice=d.price!==null && d.price!==undefined && d.price!==\"\\";
-  document.getElementById("cPrice").textContent=hasPrice ? new Intl.NumberFormat("fr-DZ",{style:"currency",currency:d.currency||"DZD",maximumFractionDigits:0}).format(Number(d.price)) : "";
+  let priceText=""; if(hasPrice){try{priceText=new Intl.NumberFormat("fr-DZ",{style:"currency",currency:d.currency||"DZD",maximumFractionDigits:0}).format(Number(d.price));}catch{priceText=`${new Intl.NumberFormat("fr-DZ",{maximumFractionDigits:0}).format(Number(d.price))} ${d.currency||"DZD"}`;}} document.getElementById("cPrice").textContent=priceText;
   document.getElementById("cArchitecture").textContent=d.architecture||"";
   document.getElementById("cSpecific").textContent=d.specificInfo||"";
   const list=document.getElementById("cPayments"); list.replaceChildren();
@@ -417,8 +417,8 @@ const adminLogin=document.getElementById("adminLogin"), adminEditor=document.get
 function setAdminNotice(message,kind=""){ adminNotice.textContent=message; adminNotice.className="admin-notice"+(kind?" "+kind:""); }
 function fillAdminEditor(){
   const d=selected?.userData, lot=document.getElementById("adminLot");
-  if(!d){ lot.textContent="Sélectionnez un appartement dans la maquette, puis rouvrez l’espace promoteur."; adminEditor.elements.btnAdminSave.disabled=true; return; }
-  adminEditor.elements.btnAdminSave.disabled=false; lot.textContent=`${d.name} · ${d.type} · ${d.surface} m²`;
+  if(!d){ lot.textContent="Sélectionnez un appartement dans la maquette, puis rouvrez l’espace promoteur."; document.getElementById("btnAdminSave").disabled=true; return; }
+  document.getElementById("btnAdminSave").disabled=false; lot.textContent=`${d.name} · ${d.type} · ${d.surface} m²`;
   document.getElementById("adminStatus").value=d.statut||"dispo";
   document.getElementById("adminPrice").value=d.price??"";
   document.getElementById("adminCurrency").value=d.currency||"DZD";
