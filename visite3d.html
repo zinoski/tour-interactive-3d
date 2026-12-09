@@ -486,7 +486,7 @@ document.getElementById("btnContact").onclick = async () => {
       await navigator.share({ title, text, url: url.toString() });
       feedback.textContent = "Fiche partagée.";
     } else {
-      await navigator.clipboard.writeText(`${text}\\n${url.toString()}`);
+      await navigator.clipboard.writeText(`${text}\n${url.toString()}`);
       feedback.textContent = "Fiche et lien copiés. Collez-les dans votre message.";
     }
   } catch (error) {
