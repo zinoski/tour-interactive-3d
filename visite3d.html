@@ -3,47 +3,68 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Résidence — Maquette 3D interactive</title>
+<meta name="theme-color" content="#fbf9f5">
+<title>3D DOUR — Maquette immobilière interactive</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root{--bg:#0b1220;--panel:#111a2e;--line:#22304d;--txt:#e8eef9;--mut:#8a9bbd;--accent:#3b82f6;--dispo:#22c55e;--resa:#f59e0b;--vendu:#ef4444}
+  :root{--bg:#fbf9f5;--panel:#fff;--line:#e4e6e8;--txt:#12161b;--mut:#4a5058;--accent:#1157a4;--dispo:#187447;--resa:#92510a;--vendu:#a52f37}
   *{box-sizing:border-box;margin:0;padding:0}
-  html,body{height:100%;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
-  .app{display:grid;grid-template-columns:1fr 360px;height:100vh}
-  .stage{position:relative}
+  html,body{height:100%;background:var(--bg);color:var(--txt);font-family:Montserrat,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+  .app{display:grid;grid-template-columns:minmax(0,1fr) 360px;height:100vh;background:var(--panel)}
+  .stage{position:relative;min-width:0;background:#f0f2f3}
   canvas{display:block;width:100%;height:100%;outline:none}
   .topbar{position:absolute;top:16px;left:16px;display:flex;gap:8px;z-index:3;flex-wrap:wrap}
-  .chip{background:rgba(17,26,46,.85);border:1px solid var(--line);color:var(--txt);padding:8px 12px;border-radius:999px;font-size:13px;cursor:pointer}
-  .chip.on{background:var(--accent);border-color:var(--accent)}
-  .floors{position:absolute;right:16px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:4px;z-index:3}
-  .floors button{width:44px;height:28px;border-radius:8px;border:1px solid var(--line);background:rgba(17,26,46,.85);color:var(--txt);font-size:12px;cursor:pointer}
-  .floors button.on{background:var(--accent);border-color:var(--accent)}
+  .chip{min-height:40px;background:rgba(255,255,255,.94);border:1px solid var(--line);color:var(--txt);padding:8px 13px;border-radius:10px;font:600 13px/1.2 Montserrat,ui-sans-serif,system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 8px rgba(18,22,27,.08)}
+  .chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .floors{position:absolute;right:16px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:5px;z-index:3}
+  .floors button{width:44px;min-height:36px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.94);color:var(--txt);font:600 12px Montserrat,ui-sans-serif,system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 7px rgba(18,22,27,.06)}
+  .floors button.on{background:var(--accent);border-color:var(--accent);color:#fff}
   .floors span{font-size:10px;color:var(--mut);text-align:center;margin-bottom:2px}
-  .legend{position:absolute;bottom:16px;left:16px;display:flex;gap:14px;font-size:12px;color:var(--mut);background:rgba(17,26,46,.85);padding:8px 12px;border-radius:999px;border:1px solid var(--line)}
+  .legend{position:absolute;bottom:16px;left:16px;display:flex;gap:14px;font-size:12px;color:var(--mut);background:rgba(255,255,255,.95);padding:10px 13px;border-radius:10px;border:1px solid var(--line);box-shadow:0 2px 8px rgba(18,22,27,.08)}
   .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
-  .tip{position:absolute;pointer-events:none;background:rgba(11,18,32,.92);border:1px solid var(--line);padding:6px 10px;border-radius:8px;font-size:13px;white-space:nowrap;transform:translate(-50%,-140%);display:none;z-index:4}
+  .tip{position:absolute;pointer-events:none;background:rgba(18,22,27,.94);color:#fff;border:1px solid rgba(255,255,255,.18);padding:7px 10px;border-radius:8px;font-size:13px;white-space:nowrap;transform:translate(-50%,-140%);display:none;z-index:4}
   .loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--txt);font-size:14px;background:var(--bg);z-index:5}
   aside{background:var(--panel);border-left:1px solid var(--line);padding:28px;display:flex;flex-direction:column;gap:20px;overflow:auto}
-  .brand{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--mut)}
-  h1{font-size:22px;font-weight:650}
-  .hint{color:var(--mut);font-size:14px;line-height:1.5}
-  .card{border:1px solid var(--line);border-radius:14px;padding:18px;display:none;flex-direction:column;gap:14px}
+  .brand{display:flex;flex-direction:column;align-items:flex-start;gap:10px;color:var(--mut)}
+  .brand-logo{display:block;width:156px;max-width:100%;height:auto;object-fit:contain}
+  .brand-label{font-size:10px;font-weight:600;letter-spacing:.12em;text-transform:uppercase}
+  h1{font-size:24px;line-height:1.2;font-weight:700;letter-spacing:-.025em}
+  .hint{color:var(--mut);font-size:14px;line-height:1.55}
+  .card{border:1px solid var(--line);border-radius:12px;padding:18px;background:#fff;display:none;flex-direction:column;gap:14px}
   .card.on{display:flex}
-  .card h2{font-size:26px}
-  .badge{align-self:flex-start;font-size:12px;padding:4px 10px;border-radius:999px;font-weight:600}
-  .badge.dispo{background:rgba(34,197,94,.15);color:var(--dispo)}
-  .badge.resa{background:rgba(245,158,11,.15);color:var(--resa)}
-  .badge.vendu{background:rgba(239,68,68,.15);color:var(--vendu)}
+  .card h2{font-size:26px;line-height:1.2;letter-spacing:-.02em}
+  .badge{align-self:flex-start;font-size:12px;padding:5px 10px;border-radius:999px;font-weight:700}
+  .badge.dispo{background:#e8f4ec;color:var(--dispo)}
+  .badge.resa{background:#fbf0df;color:var(--resa)}
+  .badge.vendu{background:#f8e9e9;color:var(--vendu)}
   dl{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   dt{font-size:12px;color:var(--mut)} dd{font-size:16px;font-weight:600}
-  .btn{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:14px;font-size:15px;font-weight:600;cursor:pointer}
-  .btn:disabled{opacity:.45;cursor:not-allowed}
-  .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--txt)}
-  .demo{font-size:11px;color:var(--mut);border-top:1px solid var(--line);padding-top:14px;margin-top:auto}
-  .modal{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;z-index:10;padding:24px}
+  .btn{min-height:46px;background:var(--accent);color:#fff;border:0;border-radius:9px;padding:13px 15px;font:600 14px Montserrat,ui-sans-serif,system-ui,sans-serif;cursor:pointer}
+  .btn:disabled{opacity:.48;cursor:not-allowed}
+  .btn.ghost{background:#fff;border:1px solid var(--line);color:var(--accent)}
+  .demo{font-size:11px;color:var(--mut);line-height:1.5;border-top:1px solid var(--line);padding-top:14px;margin-top:auto}
+  :focus-visible{outline:3px solid #74a7da;outline-offset:2px}
+  .modal{position:fixed;inset:0;background:rgba(10,16,24,.92);display:none;z-index:10;padding:24px}
   .modal.on{display:flex;flex-direction:column;gap:12px}
-  .modal header{display:flex;justify-content:space-between;align-items:center}
+  .modal header{display:flex;justify-content:space-between;align-items:center;color:#fff}
   .modal iframe{flex:1;border:0;border-radius:12px;width:100%;background:#000}
-  @media (max-width:900px){.app{grid-template-columns:1fr;grid-template-rows:62vh auto;height:auto}body{overflow:auto}}
+  @media(max-width:900px){
+    html,body{height:auto;min-height:100%;overflow:auto}
+    .app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(56vh,64svh) auto;height:auto;min-height:100svh}
+    .stage{min-height:56vh}
+    .topbar{top:10px;left:10px;right:62px;gap:6px}
+    .chip{min-height:38px;padding:8px 10px;font-size:12px}
+    .floors{right:10px}
+    .legend{left:10px;bottom:10px;gap:9px;font-size:11px;padding:8px 10px}
+    aside{padding:22px 18px 28px;border-left:0;border-top:1px solid var(--line);gap:16px}
+    .brand-logo{width:142px}
+  }
+  @media(max-width:380px){
+    .chip{padding:7px 8px;font-size:11px}
+    .legend{gap:6px;font-size:10px}
+  }
 </style>
 <script type="importmap">
 { "imports": {
@@ -67,7 +88,7 @@
   </div>
 
   <aside>
-    <div class="brand">Maquette 3D interactive · 3D DOUR</div>
+    <div class="brand"><img class="brand-logo" src="assets/logo-3ddour.png" alt="3D DOUR — Donnez vie à vos lieux"><span class="brand-label">Maquette interactive · Immobilier</span></div>
     <h1>Choisissez votre appartement</h1>
     <p class="hint" id="hint">Faites tourner la tour à la souris, choisissez un étage à droite pour l'ouvrir, puis cliquez sur un appartement pour visiter l'appartement témoin en 3D.</p>
 
