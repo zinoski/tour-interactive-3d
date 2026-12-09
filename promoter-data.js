@@ -16,8 +16,12 @@ function storeSession(session) {
   if (session) sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
   else sessionStorage.removeItem(SESSION_KEY);
 }
-function headers(token = PUBLIC_KEY) {
-  return { apikey: PUBLIC_KEY, Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
+function headers(token = null) {
+  const result = { apikey: PUBLIC_KEY, "Content-Type": "application/json" };
+  // New publishable keys go in apikey only; authenticated sessions use the user's JWT.
+  if (token) result.Authorization = `Bearer ${token}`;
+  else if (PUBLIC_KEY.startsWith("eyJ")) result.Authorization = `Bearer ${PUBLIC_KEY}`; // legacy anon JWT
+  return result;
 }
 async function request(url, options = {}) {
   const res = await fetch(url, options);
