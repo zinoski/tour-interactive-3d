@@ -45,6 +45,7 @@
   .btn:disabled{opacity:.48;cursor:not-allowed}
   .btn.ghost{background:#fff;border:1px solid var(--line);color:var(--accent)}
   .demo{font-size:11px;color:var(--mut);line-height:1.5;border-top:1px solid var(--line);padding-top:14px;margin-top:auto}
+  .share-feedback{min-height:16px;color:var(--mut);font-size:12px;line-height:1.4}
   .shared-detail{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:10px}
   .shared-detail[hidden]{display:none}
   .shared-detail strong{display:block;font-size:12px;color:var(--mut);margin-bottom:4px}
@@ -143,7 +144,7 @@
         <div id="paymentDetail" hidden><strong>Modes de paiement</strong><ul id="cPayments"></ul></div>
       </div>
       <button class="btn" id="btnVisit">Visiter l’appartement témoin · Matterport</button>
-      <button class="btn ghost" id="btnContact">Être rappelé sur WhatsApp</button>
+      <button class="btn ghost" id="btnContact">Partager la fiche</button><p class="share-feedback" id="shareFeedback" role="status" aria-live="polite"></p>
     </div>
 
     <p class="demo">Prototype : dimensions de la tour estimées ; lots, types, surfaces et statuts fictifs. La visite Matterport présente l’appartement témoin.</p>
@@ -192,7 +193,6 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { promoterBackendReady, loadApartmentDetails, promoterSignIn, promoterSignOut, hasPromoterSession, saveApartmentDetails } from './promoter-data.js';
 
 const MATTERPORT = "https://my.matterport.com/show/?m=vx3zvPbrC6m&play=1&qs=1&brand=0";
-const WHATSAPP = ""; // [À COMPLÉTER] numéro du promoteur, format 213XXXXXXXXX
 
 // Statuts de démonstration — à remplacer par la grille réelle : { "8A1": "vendu", ... }
 const STAT = ["dispo","dispo","resa","dispo","vendu","dispo","vendu"];
@@ -319,6 +319,9 @@ new GLTFLoader().load("blender/tour_web.glb", gltf => {
   home = { pos: new THREE.Vector3(center.x + 80, h * 1.25, center.z + 115), target: new THREE.Vector3(center.x, h * 0.45, center.z) };
   camera.position.copy(home.pos); controls.target.copy(home.target);
   buildFloorButtons();
+  const sharedLot = new URLSearchParams(location.search).get("lot");
+  const sharedSelection = lots.find(o => apartmentCode(o.userData) === sharedLot);
+  if (sharedSelection) select(sharedSelection);
   loadingEl.remove();
 }, p => { if (p.total) loadingEl.textContent = `Chargement de la tour… ${Math.round(p.loaded / p.total * 100)} %`; },
    err => { loadingEl.textContent = "Impossible de charger la tour (tour_web.glb)."; console.error(err); });
@@ -465,9 +468,30 @@ document.getElementById("btnReset").onclick = () => { selected = null; setCut(nu
 const modal = document.getElementById("modal"), frame = document.getElementById("frame");
 document.getElementById("btnVisit").onclick = () => { frame.src = MATTERPORT; modal.classList.add("on"); };
 document.getElementById("btnClose").onclick = () => { modal.classList.remove("on"); frame.src = "about:blank"; };
-document.getElementById("btnContact").onclick = () => {
-  if (!WHATSAPP) { alert("Numéro WhatsApp du promoteur à compléter dans le fichier."); return; }
-  window.open(`https://wa.me/${WHATSAPP}?text=${encodeURIComponent("Bonjour, je suis intéressé par le " + document.getElementById("cName").textContent)}`);
+document.getElementById("btnContact").onclick = async () => {
+  if (!selected) return;
+  const d = selected.userData;
+  const url = new URL(location.href);
+  url.searchParams.set("lot", apartmentCode(d));
+  const parts = [d.name, `${d.type} · ${d.surface} m²`, LABEL[d.statut]];
+  if (d.price !== null && d.price !== undefined && d.price !== "") {
+    try { parts.push(new Intl.NumberFormat("fr-DZ", { style: "currency", currency: d.currency || "DZD", maximumFractionDigits: 0 }).format(Number(d.price))); }
+    catch { parts.push(`${d.price} ${d.currency || "DZD"}`); }
+  }
+  const title = `3D DOUR — ${d.name}`;
+  const text = parts.join(" · ");
+  const feedback = document.getElementById("shareFeedback");
+  try {
+    if (navigator.share) {
+      await navigator.share({ title, text, url: url.toString() });
+      feedback.textContent = "Fiche partagée.";
+    } else {
+      await navigator.clipboard.writeText(`${text}\\n${url.toString()}`);
+      feedback.textContent = "Fiche et lien copiés. Collez-les dans votre message.";
+    }
+  } catch (error) {
+    if (error.name !== "AbortError") feedback.textContent = "Le partage n’a pas abouti. Réessayez depuis un appareil mobile ou copiez le lien."; 
+  }
 };
 
 // ---------- boucle ----------
