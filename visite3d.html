@@ -116,9 +116,10 @@ const COL = {dispo:0x22c55e, resa:0xf59e0b, vendu:0xef4444};
 
 // ---------- scène ----------
 const stage = document.getElementById("stage");
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.shadowMap.enabled = true;
+const phoneMode = matchMedia('(pointer: coarse)').matches || /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+const renderer = new THREE.WebGLRenderer({ antialias: !phoneMode, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, phoneMode ? 1 : 2));
+renderer.shadowMap.enabled = !phoneMode;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.AgXToneMapping;   // même rendu des couleurs que Blender
 renderer.toneMappingExposure = 0.85;
@@ -136,8 +137,8 @@ controls.minDistance = 20; controls.maxDistance = 260;
 controls.autoRotate = true; controls.autoRotateSpeed = 0.5;
 
 const sun = new THREE.DirectionalLight(0xffe2bd, 4.8);   // soleil chaud d'après-midi
-sun.castShadow = true;
-sun.shadow.mapSize.set(4096, 4096);
+sun.castShadow = !phoneMode;
+sun.shadow.mapSize.set(phoneMode ? 512 : 2048, phoneMode ? 512 : 2048);
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.05;
 Object.assign(sun.shadow.camera, { left: -70, right: 70, top: 75, bottom: -60, near: 1, far: 500 });
 scene.add(sun, sun.target);
@@ -177,9 +178,9 @@ new GLTFLoader().load("blender/tour_web.glb", gltf => {
   root.traverse(o => {
     if (!o.isMesh) return;
     const nm = o.name.match(/^(Lot|E\d\d|Toit|RDC|Ville|Terrain)/) ? o.name : (o.parent?.name ?? o.name);
-    o.receiveShadow = true;
+    o.receiveShadow = !phoneMode;
     if (/^Terrain/.test(nm)) o.material = new THREE.MeshStandardMaterial({ color: 0x8c7b62, roughness: 1 });
-    o.castShadow = !/^(Ville|Terrain|Chaussee|Trottoir|Marquages|Plateforme)/.test(nm);
+    o.castShadow = !phoneMode && !/^(Ville|Terrain|Chaussee|Trottoir|Marquages|Plateforme)/.test(nm);
     const lot = nm.match(/^Lot_(\d+)_(\w+)/), fl = nm.match(/^E(\d\d)_/);
     if (lot) {
       const f = +lot[1]; maxFloor = Math.max(maxFloor, f);
@@ -311,17 +312,20 @@ document.getElementById("btnContact").onclick = () => {
 function resize(){
   const w = stage.clientWidth, h = stage.clientHeight;
   renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
-  if (typeof composer !== 'undefined') composer.setSize(w, h);
+  if (composer) composer.setSize(w, h);
 }
 // post-traitement : occlusion ambiante (ombres de contact dans les recoins, sous les balcons)
-const composer = new EffectComposer(renderer);
-composer.addPass(new RenderPass(scene, camera));
-const gtao = new GTAOPass(scene, camera, stage.clientWidth, stage.clientHeight);
-gtao.updateGtaoMaterial({ radius: 1.6, distanceExponent: 1.5, thickness: 2.0, scale: 1.25, samples: 16, distanceFallOff: 1.0 });
-gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 });
-gtao.blendIntensity = 0.95;
-composer.addPass(gtao);
-composer.addPass(new OutputPass());
+let composer = null;
+if (!phoneMode) {
+  composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+  const gtao = new GTAOPass(scene, camera, stage.clientWidth, stage.clientHeight);
+  gtao.updateGtaoMaterial({ radius: 1.6, distanceExponent: 1.5, thickness: 2.0, scale: 1.25, samples: 16, distanceFallOff: 1.0 });
+  gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 });
+  gtao.blendIntensity = 0.95;
+  composer.addPass(gtao);
+  composer.addPass(new OutputPass());
+}
 addEventListener("resize", resize); resize();
 renderer.setAnimationLoop(now => {
   if (flight) {
@@ -331,7 +335,8 @@ renderer.setAnimationLoop(now => {
     if (t === 1) flight = null;
   }
   controls.update();
-  composer.render();
+  if (composer) composer.render();
+  else renderer.render(scene, camera);
 });
 </script>
 </body>
