@@ -59,6 +59,7 @@
   .admin-notice{font-size:13px;line-height:1.5;border-radius:9px;padding:11px 13px;background:#eef3f8;color:#25374a}
   .admin-notice.error{background:#f8e9e9;color:#76242a}
   .admin-notice.success{background:#e8f4ec;color:#185a35}
+  .admin-guide{color:var(--accent);font-size:13px;font-weight:600;text-decoration:underline}
   .admin-form{display:grid;gap:13px}
   .admin-form[hidden]{display:none}
   .admin-form label{display:grid;gap:6px;font-size:12px;font-weight:600;color:var(--mut)}
@@ -153,6 +154,7 @@
   <section class="admin-panel" role="dialog" aria-modal="true" aria-labelledby="adminTitle">
     <div class="admin-head"><div><h2 id="adminTitle">Espace promoteur</h2><span class="admin-user" id="adminUser"></span></div><button class="chip" id="btnAdminClose" type="button">✕ Fermer</button></div>
     <p class="admin-notice" id="adminNotice" role="status">Connexion réservée au promoteur.</p>
+    <a class="admin-guide" id="adminSetupLink" href="https://github.com/zinoski/tour-interactive-3d/blob/main/supabase/SETUP.md" target="_blank" rel="noopener noreferrer" hidden>Lire le guide d’activation ↗</a>
     <form class="admin-form" id="adminLogin">
       <label>Adresse e-mail<input id="adminEmail" type="email" autocomplete="username" required></label>
       <label>Mot de passe<input id="adminPassword" type="password" autocomplete="current-password" required></label>
@@ -430,8 +432,9 @@ function openAdmin(){
   adminModal.classList.add("on"); adminModal.setAttribute("aria-hidden","false");
   const configured=promoterBackendReady, signed=hasPromoterSession();
   adminLogin.hidden=!configured||signed; adminEditor.hidden=!configured||!signed;
+  document.getElementById("adminSetupLink").hidden=configured;
   document.getElementById("adminUser").textContent=signed?"Session promoteur active":"";
-  if(!configured) setAdminNotice("La base partagée n’est pas encore configurée. Consultez supabase/SETUP.md pour l’activer.");
+  if(!configured) setAdminNotice("La base partagée n’est pas encore configurée.");
   else if(signed){ setAdminNotice("Les changements enregistrés seront visibles sur tous les appareils.","success"); fillAdminEditor(); }
   else setAdminNotice("Connexion sécurisée réservée aux comptes autorisés.");
 }
