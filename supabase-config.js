@@ -1,5 +1,5 @@
-// Public browser key only. Apply the RLS rules in supabase/schema.sql before adding credentials.
+// Public browser key only. RLS limits edits to authorized promoter accounts.
 window.THREEDOUR_SUPABASE = {
-  url: "",       // https://<project-ref>.supabase.co
-  publicKey: ""  // publishable/anon key; never put a service_role or secret key here
+  url: "https://jjnfigslyiffgatopwnt.supabase.co",
+  publicKey: "sb_publishable_SyyFczfYlv7TvsOC3SrZEg_i_Tm0zw5"
 };
