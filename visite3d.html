@@ -211,7 +211,7 @@ function updateDemoNote(){
 function renderSharedDetails(d){
   const root=document.getElementById("sharedDetail");
   const priceBox=document.getElementById("priceDetail"), archBox=document.getElementById("architectureDetail"), infoBox=document.getElementById("specificDetail"), payBox=document.getElementById("paymentDetail");
-  const hasPrice=d.price!==null && d.price!==undefined && d.price!==\"\\";
+  const hasPrice=d.price!==null && d.price!==undefined && d.price!=="";
   let priceText=""; if(hasPrice){try{priceText=new Intl.NumberFormat("fr-DZ",{style:"currency",currency:d.currency||"DZD",maximumFractionDigits:0}).format(Number(d.price));}catch{priceText=`${new Intl.NumberFormat("fr-DZ",{maximumFractionDigits:0}).format(Number(d.price))} ${d.currency||"DZD"}`;}} document.getElementById("cPrice").textContent=priceText;
   document.getElementById("cArchitecture").textContent=d.architecture||"";
   document.getElementById("cSpecific").textContent=d.specificInfo||"";
@@ -424,7 +424,7 @@ function fillAdminEditor(){
   document.getElementById("adminCurrency").value=d.currency||"DZD";
   document.getElementById("adminArchitecture").value=d.architecture||"";
   document.getElementById("adminSpecific").value=d.specificInfo||"";
-  document.getElementById("adminPayments").value=(d.paymentMethods||[]).join("\\n");
+  document.getElementById("adminPayments").value=(d.paymentMethods||[]).join("\n");
 }
 function openAdmin(){
   adminModal.classList.add("on"); adminModal.setAttribute("aria-hidden","false");
@@ -449,7 +449,7 @@ adminLogin.addEventListener("submit",async e=>{
 adminEditor.addEventListener("submit",async e=>{
   e.preventDefault(); if(!selected){setAdminNotice("Choisissez un appartement dans la maquette.","error");return;}
   const d=selected.userData, priceValue=document.getElementById("adminPrice").value;
-  const row={apartment_code:apartmentCode(d),status:document.getElementById("adminStatus").value,price:priceValue===""?null:Number(priceValue),currency:(document.getElementById("adminCurrency").value||"DZD").trim().toUpperCase(),architecture_notes:document.getElementById("adminArchitecture").value.trim(),specific_info:document.getElementById("adminSpecific").value.trim(),payment_methods:document.getElementById("adminPayments").value.split("\\n").map(x=>x.trim()).filter(Boolean)};
+  const row={apartment_code:apartmentCode(d),status:document.getElementById("adminStatus").value,price:priceValue===""?null:Number(priceValue),currency:(document.getElementById("adminCurrency").value||"DZD").trim().toUpperCase(),architecture_notes:document.getElementById("adminArchitecture").value.trim(),specific_info:document.getElementById("adminSpecific").value.trim(),payment_methods:document.getElementById("adminPayments").value.split("\n").map(x=>x.trim()).filter(Boolean)};
   const save=adminEditor.querySelector('button[type="submit"]'); save.disabled=true; setAdminNotice("Enregistrement…");
   try{ const result=await saveApartmentDetails(row); const saved=result[0]||row; sharedDetails.set(saved.apartment_code,saved); applySharedRow(d,saved); paint(); renderSelectedCard(d); updateDemoNote(); setAdminNotice("Fiche enregistrée et partagée sur tous les appareils.","success"); }
   catch(err){ setAdminNotice(err.message,"error"); }
