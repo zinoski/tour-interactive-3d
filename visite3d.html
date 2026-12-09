@@ -160,7 +160,8 @@
       <label>Adresse e-mail<input id="adminEmail" type="email" autocomplete="username" required></label>
       <label>Mot de passe<input id="adminPassword" type="password" autocomplete="current-password" required></label>
       <button class="btn" type="submit">Se connecter</button>
-      <p class="admin-footnote">Un compte promoteur autorisé dans la base est nécessaire.</p>
+      <button class="btn ghost" id="btnDemoLogin" type="button">Voir la démo du compte</button>
+      <p class="admin-footnote">La démo utilise des données fictives et ne nécessite pas de compte.</p>
     </form>
     <form class="admin-form" id="adminEditor" hidden>
       <p class="admin-footnote" id="adminLot">Sélectionnez un appartement dans la maquette pour modifier sa fiche.</p>
@@ -419,6 +420,7 @@ const ease = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2;
 // ---------- boutons ----------
 const adminModal=document.getElementById("adminModal"), adminNotice=document.getElementById("adminNotice");
 const adminLogin=document.getElementById("adminLogin"), adminEditor=document.getElementById("adminEditor");
+let isDemoSession=false;
 function setAdminNotice(message,kind=""){ adminNotice.textContent=message; adminNotice.className="admin-notice"+(kind?" "+kind:""); }
 function fillAdminEditor(){
   const d=selected?.userData, lot=document.getElementById("adminLot");
@@ -433,16 +435,27 @@ function fillAdminEditor(){
 }
 function openAdmin(){
   adminModal.classList.add("on"); adminModal.setAttribute("aria-hidden","false");
-  const configured=promoterBackendReady, signed=hasPromoterSession();
-  adminLogin.hidden=!configured||signed; adminEditor.hidden=!configured||!signed;
-  document.getElementById("adminSetupLink").hidden=configured;
-  document.getElementById("adminUser").textContent=signed?"Session promoteur active":"";
-  if(!configured) setAdminNotice("La base partagée n’est pas encore configurée.");
+  const configured=promoterBackendReady, signed=hasPromoterSession(), demo=isDemoSession;
+  adminLogin.hidden=!configured||signed||demo; adminEditor.hidden=!(demo||(configured&&signed));
+  document.getElementById("adminSetupLink").hidden=configured||demo;
+  document.getElementById("adminUser").textContent=demo?"Compte promoteur · Démonstration":signed?"Session promoteur active":"";
+  if(demo){ setAdminNotice("Mode démo : données fictives, visibles uniquement sur cet appareil pendant cette visite."); fillAdminEditor(); }
+  else if(!configured) setAdminNotice("La base partagée n’est pas encore configurée.");
   else if(signed){ setAdminNotice("Les changements enregistrés seront visibles sur tous les appareils.","success"); fillAdminEditor(); }
   else setAdminNotice("Connexion sécurisée réservée aux comptes autorisés.");
 }
 function closeAdmin(){ adminModal.classList.remove("on"); adminModal.setAttribute("aria-hidden","true"); }
 document.getElementById("btnPromoter").onclick=openAdmin;
+document.getElementById("btnDemoLogin").onclick=()=>{
+  if(!lots.length){setAdminNotice("La maquette termine son chargement. Réessayez dans un instant.","error");return;}
+  isDemoSession=true;
+  const demoLot=lots[0], d=demoLot.userData;
+  d.statut="dispo"; d.price=18500000; d.currency="DZD";
+  d.architecture="Appartement témoin · séjour traversant, façade contemporaine, finitions à confirmer.";
+  d.specificInfo="Exemple fictif pour présenter les informations d’un lot. Prix et caractéristiques à valider par le promoteur.";
+  d.paymentMethods=["Comptant","Échéancier à convenir avec le promoteur"];
+  select(demoLot); openAdmin();
+};
 document.getElementById("btnAdminClose").onclick=closeAdmin;
 adminModal.addEventListener("click",e=>{if(e.target===adminModal)closeAdmin();});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeAdmin();});
@@ -457,11 +470,12 @@ adminEditor.addEventListener("submit",async e=>{
   const d=selected.userData, priceValue=document.getElementById("adminPrice").value;
   const row={apartment_code:apartmentCode(d),status:document.getElementById("adminStatus").value,price:priceValue===""?null:Number(priceValue),currency:(document.getElementById("adminCurrency").value||"DZD").trim().toUpperCase(),architecture_notes:document.getElementById("adminArchitecture").value.trim(),specific_info:document.getElementById("adminSpecific").value.trim(),payment_methods:document.getElementById("adminPayments").value.split("\n").map(x=>x.trim()).filter(Boolean)};
   const save=adminEditor.querySelector('button[type="submit"]'); save.disabled=true; setAdminNotice("Enregistrement…");
-  try{ const result=await saveApartmentDetails(row); const saved=result[0]||row; sharedDetails.set(saved.apartment_code,saved); applySharedRow(d,saved); paint(); renderSelectedCard(d); updateDemoNote(); setAdminNotice("Fiche enregistrée et partagée sur tous les appareils.","success"); }
+  try{ if(isDemoSession){ applySharedRow(d,row); paint(); renderSelectedCard(d); setAdminNotice("Démo mise à jour pour cette visite. Rien n’a été envoyé ni enregistré dans Supabase.","success"); }
+  else { const result=await saveApartmentDetails(row); const saved=result[0]||row; sharedDetails.set(saved.apartment_code,saved); applySharedRow(d,saved); paint(); renderSelectedCard(d); updateDemoNote(); setAdminNotice("Fiche enregistrée et partagée sur tous les appareils.","success"); } }
   catch(err){ setAdminNotice(err.message,"error"); }
   finally{save.disabled=false;}
 });
-document.getElementById("btnAdminLogout").onclick=async()=>{await promoterSignOut(); openAdmin(); setAdminNotice("Session fermée.");};
+document.getElementById("btnAdminLogout").onclick=async()=>{if(isDemoSession){isDemoSession=false;openAdmin();setAdminNotice("Démo fermée.");}else{await promoterSignOut();openAdmin();setAdminNotice("Session fermée.");}};
 document.getElementById("btnStatus").onclick = e => { showStatus = !showStatus; e.target.classList.toggle("on", showStatus); paint(); };
 document.getElementById("btnRotate").onclick = e => { controls.autoRotate = !controls.autoRotate; e.target.classList.toggle("on", controls.autoRotate); };
 document.getElementById("btnReset").onclick = () => { selected = null; setCut(null); fly(home.pos, home.target); };
